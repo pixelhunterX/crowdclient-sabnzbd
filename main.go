@@ -141,9 +141,8 @@ func main() {
 		}
 		if err := processSeasonPack(config, finalDir, cleanJobName, sabnzbdCategory, archiveDir); err != nil {
 			log.Printf("❌ Season pack processing failed: %v", err)
-			return
 		}
-		log.Printf("✅ Season pack processing completed")
+		// Note: processSeasonPack handles its own success/error reporting
 		return
 	}
 
@@ -209,15 +208,15 @@ func main() {
 	if err := uploadToCrowdNFO(config, cleanJobName, sabnzbdCategory, hash, finalDir, mediaInfoJSON, nfoFile, archiveDir); err != nil {
 		errStr := err.Error()
 		if strings.HasPrefix(errStr, "partial_failure:") {
-			log.Printf("⚠️ Upload completed with partial success: %s", strings.TrimPrefix(errStr, "partial_failure:"))
+			log.Printf("⚠️ Upload completed with errors: %s", strings.TrimPrefix(errStr, "partial_failure:"))
 		} else if strings.HasPrefix(errStr, "total_failure:") {
-			log.Printf("❌ Upload process failed: %s", strings.TrimPrefix(errStr, "total_failure:"))
+			log.Printf("❌ Upload process failed completely: %s", strings.TrimPrefix(errStr, "total_failure:"))
 		} else {
 			log.Printf("❌ Upload process failed: %v", err)
 		}
+	} else {
+		log.Printf("✅ All processing completed successfully")
 	}
-
-	log.Printf("✅ All processing completed successfully")
 
 	// Check and display update notification if available
 	displayUpdateNotification()
@@ -320,6 +319,7 @@ func processSeasonPack(config *Config, finalDir, cleanJobName, sabnzbdCategory, 
 
 	// Process each episode
 	successCount := 0
+	errorCount := 0
 	for i, episode := range episodes {
 		log.Printf("📄 Processing episode %d/%d: %s", i+1, len(episodes), episode.ReleaseName)
 
@@ -332,6 +332,7 @@ func processSeasonPack(config *Config, finalDir, cleanJobName, sabnzbdCategory, 
 			hash, err = calculateSHA256(episode.VideoFile.Path)
 			if err != nil {
 				log.Printf("❌ Failed to calculate SHA256 for %s: %v", episode.ReleaseName, err)
+				errorCount++
 				continue
 			}
 		}
@@ -349,13 +350,22 @@ func processSeasonPack(config *Config, finalDir, cleanJobName, sabnzbdCategory, 
 		err = uploadEpisodeToCrowdNFO(config, episode, sabnzbdCategory, hash, mediaInfoJSON, archiveDir)
 		if err != nil {
 			// Don't log additional error message - the upload function already logged the details
+			errorCount++
 			continue
 		}
 
 		successCount++
 	}
 
-	log.Printf("✅ Season pack completed: %d/%d episodes successful", successCount, len(episodes))
+	// Show appropriate completion message based on results
+	totalEpisodes := len(episodes)
+	if errorCount == 0 {
+		log.Printf("✅ Season pack processing completed successfully (%d/%d episodes)", successCount, totalEpisodes)
+	} else if successCount > 0 {
+		log.Printf("⚠️ Season pack processing completed with errors (%d successful, %d failed)", successCount, errorCount)
+	} else {
+		log.Printf("❌ Season pack processing failed (0/%d episodes successful)", totalEpisodes)
+	}
 
 	// Execute post-processing commands for season packs
 	executePostProcessing(config, sabnzbdCategory)
