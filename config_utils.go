@@ -47,7 +47,7 @@ var categoryRegexPatterns = []struct {
 	{`(?i)\b(audiobook|abook|abookde|hörbuch|hoerbuch|horbuch|m4b)\b`, "Audiobooks"},
 	{`(?i)\b(ebook|epaper|pdf|epub|mobi)\b`, "Books"},
 	{`(?i)\b((s\d{1,4}e\d{1,4})|(s\d{1,4})|(e\d{1,4})|season|staffel|episode|folge|(\d{4}-\d{2}-\d{2}))\b`, "TV"},
-	{`(?i)\b(elamigos|gog|xbox|xbox360|x360|ps\d|nintendo|nsw|amiga|atari|wii[u]?)\b`, "Games"},
+	{`(?i)\b(elamigos|gog|xbox|xbox360|x360|ps\d|nintendo|nsw|nsw2|amiga|atari|wii[u]?)\b`, "Games"},
 	{`(?i)\b(patch|crack|cracked|keygen|keymaker|keyfilemaker|x64|dvt|btcr|macos)\b`, "Software"},
 	{`(?i)\b((\d{3,4}[pi])|bluray|dvdrip|webrip|hdtv|bdrip|dvd|remux|mpeg[-]?2|vc[-]?1|avc|hevc|([xh][. ]?26[456]))\b`, "Movies"},
 	{`(?i)\b(mp3|flac|webflac|aac|wav|album|artist|discography|single|vinyl|cd|\d+bit|\d+khz)\b`, "Music"},
@@ -83,7 +83,7 @@ func loadConfig() (*Config, error) {
 			},
 			Umlautadaptarr: UmlautadaptarrConfig{
 				Enabled: false,
-				BaseURL: "http://localhost:5050",
+				BaseURL: "http://localhost:5005",
 			},
 		}
 
