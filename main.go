@@ -20,6 +20,7 @@ var (
 // Global variable to track update availability
 var (
 	updateAvailable = false
+	versionTooOld   = false
 	latestVersion   = ""
 	updateCheckDone = false
 )
@@ -75,21 +76,37 @@ func main() {
 		return
 	}
 
-	if len(os.Args) < 8 {
-		log.Fatal("Insufficient arguments. Expected 7 arguments from SABnzbd.")
+	// Read job details from the environment variables set by SABnzbd
+	finalDir := os.Getenv("SAB_COMPLETE_DIR")
+	cleanJobName := os.Getenv("SAB_FINAL_NAME")
+	sabnzbdCategory := os.Getenv("SAB_CAT")
+	status := os.Getenv("SAB_PP_STATUS")
+
+	// Started by hand instead of by SABnzbd: create the config if needed and check it
+	if finalDir == "" && cleanJobName == "" && status == "" {
+		if _, err := loadConfig(); err != nil {
+			log.Fatal("❌ Failed to load configuration: ", err)
+		}
+		log.Println("✅ Configuration loaded successfully. CrowdClient is ready to be run by SABnzbd as a post-processing script.")
+		return
 	}
 
-	// Parse SABnzbd arguments
-	finalDir := os.Args[1]
-	// originalNZB := os.Args[2]
-	cleanJobName := os.Args[3]
-	// indexerID := os.Args[4]
-	sabnzbdCategory := os.Args[5]
-	// group := os.Args[6]
-	status := os.Args[7]
+	// The category may be empty, everything else is required
+	for _, name := range []string{"SAB_COMPLETE_DIR", "SAB_FINAL_NAME", "SAB_PP_STATUS"} {
+		if os.Getenv(name) == "" {
+			log.Fatalf("❌ Environment variable %s is not set. This program must be run by SABnzbd as a post-processing script.", name)
+		}
+	}
 
 	// Get SABnzbd API credentials from environment
 	sabApiUrl := os.Getenv("SAB_API_URL")
+	if sabApiUrl == "" {
+		// Fall back to the default local address; set it in the environment so post-processing commands see it too
+		sabApiUrl = "http://localhost:8080/sabnzbd/api"
+		if err := os.Setenv("SAB_API_URL", sabApiUrl); err != nil {
+			log.Fatal("❌ Failed to set environment variable: ", err)
+		}
+	}
 	sabApiKey := os.Getenv("SAB_API_KEY")
 
 	// Check SABnzbd deobfuscate_final_filenames setting
@@ -211,6 +228,8 @@ func main() {
 			log.Printf("⚠️ Upload completed with errors: %s", strings.TrimPrefix(errStr, "partial_failure:"))
 		} else if strings.HasPrefix(errStr, "total_failure:") {
 			log.Printf("❌ Upload process failed completely: %s", strings.TrimPrefix(errStr, "total_failure:"))
+		} else if strings.Contains(errStr, "too old") {
+			log.Printf("❌ CrowdClient version too old! Please update from https://github.com/pixelhunterX/crowdclient-sabnzbd")
 		} else {
 			log.Printf("❌ Upload process failed: %v", err)
 		}
@@ -231,14 +250,10 @@ func displayUpdateNotification() {
 		return
 	}
 
-	if updateAvailable {
-		log.Printf("🔔 Update available!")
-		if latestVersion != "" {
-			currentVersion := getCleanVersion()
-			log.Printf("   Current version: %s", currentVersion)
-			log.Printf("   Latest version:  %s", latestVersion)
-		}
-		log.Printf("   Visit https://github.com/your-repo/releases for the latest version")
+	if versionTooOld {
+		log.Printf("❌ CrowdClient version too old! Please update from https://github.com/pixelhunterX/crowdclient-sabnzbd")
+	} else if updateAvailable {
+		log.Printf("🔔 CrowdClient update available! Visit https://github.com/pixelhunterX/crowdclient-sabnzbd for the latest version.")
 	}
 }
 

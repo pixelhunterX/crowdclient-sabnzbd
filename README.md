@@ -41,7 +41,7 @@ Ein automatisches Post-Processing-Skript für SABnzbd, das NFO-Dateien, MediaInf
 3. CrowdClient in SABnzbd den gewünschten Kategorien zuordnen (ggf. muss vorher noch unter Settings > Folders das Skript-Verzeichnis festgelegt werden)
    - Es wird **nicht empfohlen**, den CrowdClient für ausnahmslos **alle Downloads** zu aktivieren, sondern nach Möglichkeit nur für die Kategorien, die CrowdNFO unterstützt.
    Zudem wollen wir Müll und Spam vermeiden. :)
-4. Führe einmalig im Terminal aus: `./crowdclient-sabnzbd-xxx-xxx 0 0 0 0 0 0 0` (alternativ beliebige NZB mit SABnzbd laden)
+4. Führe einmalig im Terminal aus: `./crowdclient-sabnzbd-xxx-xxx` (alternativ beliebige NZB mit SABnzbd laden)
 5. Dies erstellt eine `crowdclient-config.json` mit Standardeinstellungen
 
 ### Docker-Mod
@@ -159,7 +159,8 @@ Führe zusätzliche Scripts nach CrowdNFO aus:
 }
 ```
 Da der CrowdClient ggf. bereits vorhandene Post-Processing-Skripte in SABnzbd ersetzt, können in der Config entweder global oder je Kategorie 
-Post-Processing-Skripte definiert werden. Diese werden nach der CrowdNFO Verarbeitung ausgeführt. Es werden alle Parameter von SABnzbd an das Script übergeben, sowie auch die Umgebungsvariablen.
+Post-Processing-Skripte definiert werden. Diese werden nach der CrowdNFO Verarbeitung ausgeführt. Die Skripte erhalten alle Umgebungsvariablen von SABnzbd (z.B. `SAB_COMPLETE_DIR`, `SAB_FINAL_NAME`, `SAB_CAT` und `SAB_PP_STATUS`).
+Neuere SABnzbd-Versionen übergeben keine Parameter mehr, daher sollten eigene Skripte die Umgebungsvariablen verwenden. Übergibt SABnzbd noch Parameter, werden diese weiterhin weitergereicht.
 
 Bei Docker bitte das korrekte Pfad-Mapping beachten (nicht die Pfade vom Host verwenden).
 

@@ -267,6 +267,11 @@ func uploadFile(config *Config, releaseName, fileType, originalFileName string, 
 	//}
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		if resp.StatusCode == 426 {
+			// Set flag to indicate version too old, but return the detailed error message
+			versionTooOld = true
+			updateCheckDone = true
+		}
 		return fmt.Errorf("upload failed with status %d: %s", resp.StatusCode, string(body))
 	}
 
@@ -408,6 +413,11 @@ func uploadFileList(config *Config, fileListRequest FileListRequest) error {
 	// Check response
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		body, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode == 426 {
+			// Set flag to indicate version too old, but return the detailed error message
+			versionTooOld = true
+			updateCheckDone = true
+		}
 		if resp.StatusCode == http.StatusUnauthorized {
 			return fmt.Errorf("unauthorized: please check your API key in config.json")
 		}
@@ -520,11 +530,5 @@ func checkUpdateHeaders(headers http.Header) {
 			updateAvailable = true
 			updateCheckDone = true
 		}
-	}
-
-	// Check for X-Latest-Version header
-	if latestVersionHeader := headers.Get("X-Latest-Version"); latestVersionHeader != "" {
-		latestVersion = latestVersionHeader
-		updateCheckDone = true
 	}
 }
